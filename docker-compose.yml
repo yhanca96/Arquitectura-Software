@@ -1,0 +1,39 @@
+# Levanta toda la red de contenedores con:  docker compose up -d --build
+services:
+  bdfestivos:
+    build: ./Entrega 3/apiFestivos/bd
+    container_name: dockerbdfestivos
+    ports: ["27018:27017"]
+    networks: [redcalendario]
+
+  apifestivos:
+    build: ./Entrega 3/apiFestivos
+    container_name: dockerapifestivos
+    environment:
+      BD_SERVIDOR: bdfestivos
+    ports: ["3030:3030"]
+    depends_on: [bdfestivos]
+    restart: on-failure   # reintenta si Mongo aún está inicializando
+    networks: [redcalendario]
+
+  bdcalendario:
+    build: ./Entrega 4/apicalendario/bd
+    container_name: dockerbdcalendario
+    environment:
+      POSTGRES_PASSWORD: sa
+    ports: ["5432:5432"]
+    networks: [redcalendario]
+
+  apicalendario:
+    build: ./Entrega 4/apicalendario
+    container_name: dockerapicalendario
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://bdcalendario:5432/calendariolaboral
+      FESTIVOS_URL: http://apifestivos:3030/api/festivos
+    ports: ["8080:8080"]
+    depends_on: [bdcalendario, apifestivos]
+    restart: on-failure
+    networks: [redcalendario]
+
+networks:
+  redcalendario:
